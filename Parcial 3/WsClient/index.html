@@ -1,0 +1,26 @@
+<html>
+<head>
+    <title>My App</title>
+</head>
+<body>
+    <input type="text" id="messageInput" placeholder="Type a message">
+    <button>Send</button>
+    <textarea id="chat"></textarea>
+
+    <script>
+        const socket = new WebSocket('ws://192.168.168.236:8080');
+
+        socket.addEventListener('open', (event) => {
+            socket.send(':D');
+        });
+
+        socket.addEventListener('message', (event) => {
+            // console.log('Message from server ', event.data);
+            document.getElementById('chat').value+=event.data;
+        });
+
+    </script>
+
+
+</body>
+</html>
