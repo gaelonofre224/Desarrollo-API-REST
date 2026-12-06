@@ -1,0 +1,622 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Monster Hunter Guild API - Monstruopedia",
+    "version": "1.0.0",
+    "description": "# Monster Hunter Guild API - Monstruopedia\n\nAPI RESTful desarrollada con **Node.js**, **Express** y **Supabase (PostgreSQL)** para gestionar la enciclopedia oficial de monstruos del universo de *Monster Hunter*. Permite realizar operaciones **CRUD completas** (consultar, filtrar, registrar, actualizar y eliminar monstruos), validación de esquemas con **Zod** y navegación hipermedia **HATEOAS**.\n\n---\n\n## Características Principales\n\n- **Operaciones CRUD completas:** Endpoints `GET`, `POST`, `PUT` y `DELETE` sobre el recurso `/monstruos`.\n- **Base de datos en la nube (PaaS):** Persistencia en **Supabase (PostgreSQL)**.\n- **Filtros por Query String:** Búsqueda combinable por `nombre`, `especie`, `elemento`, `debilidad` y nivel de `peligro`.\n- **Validación de Payloads:** Validación estricta de tipos y rangos mediante **Zod**.\n- **HATEOAS (Nivel 3 REST):** Inclusión de enlaces hipermedia (`_links`) en recursos individuales con **Halson**.\n- **Especificación OpenAPI 3.0:** Documentación interactiva en `/api-docs` y especificación JSON cruda en `/api-spec`.\n\n---\n\n## Resumen de Endpoints\n\n| Método | Ruta | Descripción |\n| :--- | :--- | :--- |\n| `GET` | `/monstruos` | Obtiene la lista de monstruos (acepta filtros opcionales por *query string*). |\n| `GET` | `/monstruos/{id}` | Obtiene el detalle de un monstruo específico por su `id` con enlaces HATEOAS. |\n| `POST` | `/monstruos` | Registra un nuevo monstruo validando el *payload* JSON recibido. |\n| `PUT` | `/monstruos/{id}` | Actualiza total o parcialmente los atributos de un monstruo existente. |\n| `DELETE` | `/monstruos/{id}` | Elimina un monstruo del catálogo por su `id`. |\n| `GET` | `/api-docs` | Interfaz visual interactiva de la documentación OpenAPI (Swagger UI). |\n| `GET` | `/api-spec` | Devuelve la estructura completa de la especificación OpenAPI en formato JSON. |\n\n---\n\n## Objetos que Recibe y Responde la API\n\n*(El detalle técnico interactivo también se encuentra al final de esta página en la sección **Schemas**).*\n\n### 1. Objeto que recibe (`POST /monstruos` y `PUT /monstruos/{id}`)\nEn las peticiones de creación (`POST`) se envía un objeto JSON en el cuerpo (*body*) con la siguiente estructura (en `PUT` todos los campos son opcionales):\n\n```json\n{\n  \"nombre\": \"Lagiacrus\",\n  \"especie\": \"Leviatán\",\n  \"peligro\": 8,\n  \"elementos\": [\"Rayo\", \"Agua\"],\n  \"debilidades\": [\"Fuego\", \"Dragón\"],\n  \"habitats\": [\"Isla Desierta\", \"Bosque Inundado\"],\n  \"descripcion\": \"El Señor de los Mares. Genera descargas eléctricas con los órganos dorsales de su espalda.\"\n}\n```\n\n### 2. Objetos que responde\n\n- **Lista de monstruos (`GET /monstruos` - `200 OK`):** Devuelve un arreglo JSON de objetos `Monstruo` (`id`, `nombre`, `especie`, `peligro`, `elementos`, `debilidades`, `habitats`, `descripcion`).\n- **Detalle de monstruo (`GET /monstruos/{id}` - `200 OK`):** Devuelve el objeto `MonstruoDetalle`, que incluye todas las propiedades del monstruo más la propiedad `_links` con enlaces HATEOAS (`self`, `actualizar`, `eliminar`, `coleccion`).\n- **Creación / Actualización (`POST` `201 Created` / `PUT` `200 OK`):** Devuelve `{ \"mensaje\": \"...\", \"datos\": { ...MonstruoDetalle } }`.\n- **Eliminación (`DELETE /monstruos/{id}` - `200 OK`):** Devuelve `{ \"mensaje\": \"...\", \"eliminado\": { ...Monstruo } }`.\n- **Errores (`400 Bad Request` / `404 Not Found`):** Devuelve un objeto JSON indicando la causa del error y, en caso de fallar la validación de Zod, el listado detallado de campos inválidos (`{ \"error\": \"Validación fallida con Zod\", \"errores\": [...] }`).\n",
+    "contact": {
+      "name": "Proyecto Final - Desarrollo de API REST"
+    },
+    "license": {
+      "name": "ISC",
+      "url": "https://opensource.org/licenses/ISC"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8082",
+      "description": "Servidor de desarrollo local"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Monstruos",
+      "description": "Operaciones CRUD sobre la biblioteca de monstruos de Monster Hunter"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Monstruo": {
+        "type": "object",
+        "description": "Objeto que representa un monstruo registrado en la base de datos",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Identificador único autoincremental",
+            "example": 1
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre oficial del monstruo",
+            "example": "Rathalos"
+          },
+          "especie": {
+            "type": "string",
+            "description": "Clasificación biológica del gremio",
+            "example": "Wyvern Volador"
+          },
+          "peligro": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Nivel de amenaza (1 a 10 estrellas)",
+            "example": 8
+          },
+          "elementos": {
+            "type": "array",
+            "description": "Elementos que utiliza el monstruo al atacar",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "Fuego"
+            ]
+          },
+          "debilidades": {
+            "type": "array",
+            "description": "Elementos a los que el monstruo es vulnerable",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "Dragón",
+              "Rayo"
+            ]
+          },
+          "habitats": {
+            "type": "array",
+            "description": "Regiones o ecosistemas donde habita",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "Bosque Primigenio",
+              "Lecho de los Ancianos"
+            ]
+          },
+          "descripcion": {
+            "type": "string",
+            "description": "Descripción ecológica y de combate del monstruo",
+            "example": "El Rey de los Cielos. Domina el territorio desde el aire escupiendo llamaradas y atacando con garras venenosas."
+          }
+        }
+      },
+      "EnlacesHateoas": {
+        "type": "object",
+        "description": "Enlaces hipermedia HATEOAS para navegar las acciones disponibles del recurso",
+        "properties": {
+          "self": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "example": "/monstruos/1"
+              }
+            }
+          },
+          "actualizar": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "example": "/monstruos/1"
+              },
+              "method": {
+                "type": "string",
+                "example": "PUT"
+              }
+            }
+          },
+          "eliminar": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "example": "/monstruos/1"
+              },
+              "method": {
+                "type": "string",
+                "example": "DELETE"
+              }
+            }
+          },
+          "coleccion": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "example": "/monstruos"
+              }
+            }
+          }
+        }
+      },
+      "MonstruoDetalle": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Monstruo"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "_links": {
+                "$ref": "#/components/schemas/EnlacesHateoas"
+              }
+            }
+          }
+        ]
+      },
+      "MonstruoInput": {
+        "type": "object",
+        "description": "Payload JSON requerido para dar de alta un nuevo monstruo (POST)",
+        "required": [
+          "nombre",
+          "especie",
+          "peligro",
+          "descripcion"
+        ],
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "minLength": 3,
+            "example": "Lagiacrus"
+          },
+          "especie": {
+            "type": "string",
+            "minLength": 3,
+            "example": "Leviatán"
+          },
+          "peligro": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "example": 8
+          },
+          "elementos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "Rayo",
+              "Agua"
+            ]
+          },
+          "debilidades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "Fuego",
+              "Dragón"
+            ]
+          },
+          "habitats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "Isla Desierta",
+              "Bosque Inundado"
+            ]
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 10,
+            "example": "El Señor de los Mares. Genera descargas eléctricas con los órganos dorsales de su espalda."
+          }
+        }
+      },
+      "MonstruoActualizacionInput": {
+        "type": "object",
+        "description": "Payload JSON para actualizar uno o varios campos de un monstruo existente (PUT)",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "minLength": 3,
+            "example": "Lagiacrus Marmóreo"
+          },
+          "especie": {
+            "type": "string",
+            "minLength": 3,
+            "example": "Leviatán"
+          },
+          "peligro": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "example": 9
+          },
+          "elementos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "Rayo"
+            ]
+          },
+          "debilidades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "Dragón",
+              "Fuego"
+            ]
+          },
+          "habitats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "Isla Desierta"
+            ]
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 10,
+            "example": "Subespecie rara de Lagiacrus adaptada al combate en tierra firme con potentes descargas eléctricas."
+          }
+        }
+      },
+      "RespuestaOperacionMonstruo": {
+        "type": "object",
+        "description": "Respuesta devuelta al crear o actualizar un monstruo",
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "example": "Monstruo registrado exitosamente en Supabase"
+          },
+          "datos": {
+            "$ref": "#/components/schemas/MonstruoDetalle"
+          }
+        }
+      },
+      "RespuestaEliminacionMonstruo": {
+        "type": "object",
+        "description": "Respuesta devuelta al eliminar un monstruo del catálogo",
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "example": "Monstruo con ID 11 eliminado exitosamente"
+          },
+          "eliminado": {
+            "$ref": "#/components/schemas/Monstruo"
+          }
+        }
+      },
+      "ErrorValidacion": {
+        "type": "object",
+        "description": "Respuesta de error 400 cuando el payload no cumple el esquema de validación Zod",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Validación fallida con Zod"
+          },
+          "errores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "campo": {
+                  "type": "string",
+                  "example": "peligro"
+                },
+                "mensaje": {
+                  "type": "string",
+                  "example": "El peligro máximo es 10"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ErrorMensaje": {
+        "type": "object",
+        "description": "Respuesta estándar de error para recursos no encontrados o parámetros inválidos",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Monstruo no encontrado"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/monstruos": {
+      "get": {
+        "summary": "Obtener catálogo completo de monstruos (con filtros opcionales)",
+        "description": "Devuelve un arreglo JSON con los monstruos registrados en la base de datos.\nPermite combinar parámetros *query string* para filtrar por nombre, especie, elemento, debilidad o nivel de peligro.\n\n#### **Ejemplo con cURL**\n```bash\ncurl -X GET \"http://localhost:8082/monstruos?elemento=Fuego\"\n```\n",
+        "tags": [
+          "Monstruos"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "nombre",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filtrar por coincidencia parcial en el nombre (ej. Rathalos)"
+          },
+          {
+            "in": "query",
+            "name": "especie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filtrar por especie (ej. Wyvern Volador, Dragón Anciano, Leviatán)"
+          },
+          {
+            "in": "query",
+            "name": "elemento",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filtrar por elemento de ataque (ej. Fuego, Rayo, Agua, Hielo)"
+          },
+          {
+            "in": "query",
+            "name": "debilidad",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filtrar por debilidad elemental (ej. Dragón, Rayo, Hielo)"
+          },
+          {
+            "in": "query",
+            "name": "peligro",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "description": "Filtrar por nivel de peligro exacto (1 al 10)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Arreglo de objetos Monstruo obtenido exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Monstruo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Registrar un nuevo monstruo en la biblioteca",
+        "description": "Recibe un payload JSON (`MonstruoInput`), lo valida mediante **Zod** e inserta el nuevo registro en Supabase.\n",
+        "tags": [
+          "Monstruos"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Objeto JSON con los datos del monstruo a registrar",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonstruoInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Monstruo validado con Zod y creado exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaOperacionMonstruo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en los campos enviados en el payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorValidacion"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/monstruos/{id}": {
+      "get": {
+        "summary": "Obtener detalle de un monstruo por ID (incluye enlaces HATEOAS)",
+        "description": "Busca un monstruo por su identificador numérico de ruta (`id`) y responde con sus atributos junto con enlaces hipermedia `_links`.\n",
+        "tags": [
+          "Monstruos"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "ID numérico del monstruo a consultar"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Monstruo encontrado con enlaces HATEOAS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonstruoDetalle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El parámetro ID proporcionado no es un número entero válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMensaje"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Monstruo no encontrado en la base de datos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMensaje"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Actualizar los datos de un monstruo existente",
+        "description": "Actualiza uno o varios atributos de un monstruo identificado por `id` en la ruta.\n",
+        "tags": [
+          "Monstruos"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "ID numérico del monstruo a actualizar"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Objeto JSON con los campos del monstruo que se desean modificar",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonstruoActualizacionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Monstruo actualizado exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaOperacionMonstruo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID inválido o error de validación con Zod",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorValidacion"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Monstruo no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMensaje"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Eliminar un monstruo de la biblioteca",
+        "description": "Elimina permanentemente un monstruo de la base de datos según su parámetro de ruta `id` y devuelve el registro eliminado.\n",
+        "tags": [
+          "Monstruos"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "example": 11
+            },
+            "description": "ID numérico del monstruo a eliminar"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Monstruo eliminado exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaEliminacionMonstruo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El parámetro ID no es un número entero válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMensaje"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Monstruo no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMensaje"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
