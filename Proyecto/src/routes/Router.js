@@ -9,7 +9,7 @@ const {
   validar
 } = require('../schemas/monstruoSchema');
 
-// Función auxiliar para agregar enlaces HATEOAS (Nivel 3 REST)
+// Respuesta HATEOAS
 const agregarHateoas = (monstruo) => {
   return halson({ ...monstruo })
     .addLink('self', `/monstruos/${monstruo.id}`)
@@ -18,7 +18,7 @@ const agregarHateoas = (monstruo) => {
     .addLink('coleccion', '/monstruos');
 };
 
-// Función auxiliar para filtrar lista de monstruos por query params
+// Filtros por query
 const aplicarFiltros = (lista, query) => {
   let resultado = [...lista];
   const { especie, elemento, debilidad, peligro, nombre } = query;
@@ -59,52 +59,38 @@ const aplicarFiltros = (lista, query) => {
  * @swagger
  * /monstruos:
  *   get:
- *     summary: Obtener catálogo completo de monstruos (con filtros opcionales)
- *     description: |
- *       Devuelve un arreglo JSON con los monstruos registrados en la base de datos.
- *       Permite combinar parámetros *query string* para filtrar por nombre, especie, elemento, debilidad o nivel de peligro.
- *
- *       #### **Ejemplo con cURL**
- *       ```bash
- *       curl -X GET "http://localhost:8082/monstruos?elemento=Fuego"
- *       ```
+ *     summary: Consultar todos los monstruos
+ *     description: Devuelve la lista de monstruos registrados. Se pueden usar parámetros query para filtrar resultados.
  *     tags: [Monstruos]
  *     parameters:
  *       - in: query
  *         name: nombre
- *         required: false
  *         schema:
  *           type: string
- *         description: Filtrar por coincidencia parcial en el nombre (ej. Rathalos)
+ *         description: Nombre del monstruo (ej. Rathalos)
  *       - in: query
  *         name: especie
- *         required: false
  *         schema:
  *           type: string
- *         description: Filtrar por especie (ej. Wyvern Volador, Dragón Anciano, Leviatán)
+ *         description: Especie del monstruo (ej. Wyvern Volador)
  *       - in: query
  *         name: elemento
- *         required: false
  *         schema:
  *           type: string
- *         description: Filtrar por elemento de ataque (ej. Fuego, Rayo, Agua, Hielo)
+ *         description: Elemento que usa (ej. Fuego, Rayo)
  *       - in: query
  *         name: debilidad
- *         required: false
  *         schema:
  *           type: string
- *         description: Filtrar por debilidad elemental (ej. Dragón, Rayo, Hielo)
+ *         description: Debilidad elemental (ej. Dragón, Hielo)
  *       - in: query
  *         name: peligro
- *         required: false
  *         schema:
  *           type: integer
- *           minimum: 1
- *           maximum: 10
- *         description: Filtrar por nivel de peligro exacto (1 al 10)
+ *         description: Nivel de peligro del 1 al 10
  *     responses:
  *       200:
- *         description: Arreglo de objetos Monstruo obtenido exitosamente
+ *         description: Arreglo de monstruos
  *         content:
  *           application/json:
  *             schema:
@@ -137,9 +123,8 @@ router.get('/', async (req, res, next) => {
  * @swagger
  * /monstruos/{id}:
  *   get:
- *     summary: Obtener detalle de un monstruo por ID (incluye enlaces HATEOAS)
- *     description: |
- *       Busca un monstruo por su identificador numérico de ruta (`id`) y responde con sus atributos junto con enlaces hipermedia `_links`.
+ *     summary: Consultar un monstruo por ID
+ *     description: Busca un monstruo por su ID y devuelve sus datos con enlaces HATEOAS.
  *     tags: [Monstruos]
  *     parameters:
  *       - in: path
@@ -147,23 +132,22 @@ router.get('/', async (req, res, next) => {
  *         required: true
  *         schema:
  *           type: integer
- *           example: 1
- *         description: ID numérico del monstruo a consultar
+ *         description: ID del monstruo
  *     responses:
  *       200:
- *         description: Monstruo encontrado con enlaces HATEOAS
+ *         description: Monstruo encontrado
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/MonstruoDetalle'
  *       400:
- *         description: El parámetro ID proporcionado no es un número entero válido
+ *         description: ID inválido
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorMensaje'
  *       404:
- *         description: Monstruo no encontrado en la base de datos
+ *         description: Monstruo no encontrado
  *         content:
  *           application/json:
  *             schema:
@@ -206,26 +190,25 @@ router.get('/:id', async (req, res, next) => {
  * @swagger
  * /monstruos:
  *   post:
- *     summary: Registrar un nuevo monstruo en la biblioteca
- *     description: |
- *       Recibe un payload JSON (`MonstruoInput`), lo valida mediante **Zod** e inserta el nuevo registro en Supabase.
+ *     summary: Alta de monstruo
+ *     description: Valida los datos enviados en el body con Zod y guarda el monstruo en Supabase.
  *     tags: [Monstruos]
  *     requestBody:
  *       required: true
- *       description: Objeto JSON con los datos del monstruo a registrar
+ *       description: Datos del monstruo a registrar
  *       content:
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/MonstruoInput'
  *     responses:
  *       201:
- *         description: Monstruo validado con Zod y creado exitosamente
+ *         description: Monstruo creado
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/RespuestaOperacionMonstruo'
  *       400:
- *         description: Error de validación en los campos enviados en el payload
+ *         description: Error de validación en los datos enviados
  *         content:
  *           application/json:
  *             schema:
@@ -267,9 +250,8 @@ router.post('/', validar(esquemaMonstruo), async (req, res, next) => {
  * @swagger
  * /monstruos/{id}:
  *   put:
- *     summary: Actualizar los datos de un monstruo existente
- *     description: |
- *       Actualiza uno o varios atributos de un monstruo identificado por `id` en la ruta.
+ *     summary: Actualizar monstruo por ID
+ *     description: Modifica los datos de un monstruo existente según su ID.
  *     tags: [Monstruos]
  *     parameters:
  *       - in: path
@@ -277,24 +259,23 @@ router.post('/', validar(esquemaMonstruo), async (req, res, next) => {
  *         required: true
  *         schema:
  *           type: integer
- *           example: 1
- *         description: ID numérico del monstruo a actualizar
+ *         description: ID del monstruo a modificar
  *     requestBody:
  *       required: true
- *       description: Objeto JSON con los campos del monstruo que se desean modificar
+ *       description: Campos del monstruo a actualizar
  *       content:
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/MonstruoActualizacionInput'
  *     responses:
  *       200:
- *         description: Monstruo actualizado exitosamente
+ *         description: Monstruo actualizado
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/RespuestaOperacionMonstruo'
  *       400:
- *         description: ID inválido o error de validación con Zod
+ *         description: Error de validación o ID inválido
  *         content:
  *           application/json:
  *             schema:
@@ -351,9 +332,8 @@ router.put('/:id', validar(esquemaMonstruoActualizacion), async (req, res, next)
  * @swagger
  * /monstruos/{id}:
  *   delete:
- *     summary: Eliminar un monstruo de la biblioteca
- *     description: |
- *       Elimina permanentemente un monstruo de la base de datos según su parámetro de ruta `id` y devuelve el registro eliminado.
+ *     summary: Eliminar monstruo por ID
+ *     description: Borra un monstruo de la base de datos usando su ID.
  *     tags: [Monstruos]
  *     parameters:
  *       - in: path
@@ -361,17 +341,16 @@ router.put('/:id', validar(esquemaMonstruoActualizacion), async (req, res, next)
  *         required: true
  *         schema:
  *           type: integer
- *           example: 11
- *         description: ID numérico del monstruo a eliminar
+ *         description: ID del monstruo a eliminar
  *     responses:
  *       200:
- *         description: Monstruo eliminado exitosamente
+ *         description: Monstruo eliminado
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/RespuestaEliminacionMonstruo'
  *       400:
- *         description: El parámetro ID no es un número entero válido
+ *         description: ID inválido
  *         content:
  *           application/json:
  *             schema:

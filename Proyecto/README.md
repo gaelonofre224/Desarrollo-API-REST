@@ -1,40 +1,26 @@
-# Monster Hunter Guild API - Monstruopedia
+**Alumno:** Gael Onofre García | **No. Control:** 23100190  
+**Materia:** Desarrollo de API REST
 
-API RESTful desarrollada con **Node.js**, **Express** y **Supabase (PostgreSQL)** para gestionar la enciclopedia oficial de monstruos del universo de *Monster Hunter*. Permite realizar operaciones **CRUD completas** (consultar, filtrar, registrar, actualizar y eliminar monstruos), validación de esquemas con **Zod** y navegación hipermedia **HATEOAS**.
+Proyecto final de una API REST para consultar y administrar un catálogo de monstruos de *Monster Hunter*, desarrollada con **Node.js**, **Express** y conectada a una base de datos en línea en **Supabase (PostgreSQL)**. Cuenta con validaciones usando **Zod** y enlaces **HATEOAS** con `halson`.
 
----
+## Rutas disponibles
 
-## Características Principales
-
-- **Operaciones CRUD completas:** Endpoints `GET`, `POST`, `PUT` y `DELETE` sobre el recurso `/monstruos`.
-- **Base de datos en la nube (PaaS):** Persistencia en **Supabase (PostgreSQL)**.
-- **Filtros por Query String:** Búsqueda combinable por `nombre`, `especie`, `elemento`, `debilidad` y nivel de `peligro`.
-- **Validación de Payloads:** Validación estricta de tipos y rangos mediante **Zod**.
-- **HATEOAS (Nivel 3 REST):** Inclusión de enlaces hipermedia (`_links`) en recursos individuales con **Halson**.
-- **Especificación OpenAPI 3.0:** Documentación interactiva en `/api-docs` y especificación JSON cruda en `/api-spec`.
-
----
-
-## Resumen de Endpoints
-
-| Método | Ruta | Descripción |
+| Método | Ruta | Función |
 | :--- | :--- | :--- |
-| `GET` | `/monstruos` | Obtiene la lista de monstruos (acepta filtros opcionales por *query string*). |
-| `GET` | `/monstruos/{id}` | Obtiene el detalle de un monstruo específico por su `id` con enlaces HATEOAS. |
-| `POST` | `/monstruos` | Registra un nuevo monstruo validando el *payload* JSON recibido. |
-| `PUT` | `/monstruos/{id}` | Actualiza total o parcialmente los atributos de un monstruo existente. |
-| `DELETE` | `/monstruos/{id}` | Elimina un monstruo del catálogo por su `id`. |
-| `GET` | `/api-docs` | Interfaz visual interactiva de la documentación OpenAPI (RapiDoc). |
-| `GET` | `/api-spec` | Devuelve la estructura completa de la especificación OpenAPI en formato JSON. |
+| `GET` | `/monstruos` | Devuelve todos los monstruos o filtra usando parámetros query (`nombre`, `especie`, `elemento`, `debilidad`, `peligro`). |
+| `GET` | `/monstruos/{id}` | Consulta un monstruo por su `id` e incluye enlaces HATEOAS. |
+| `POST` | `/monstruos` | Da de alta un nuevo monstruo en la base de datos. |
+| `PUT` | `/monstruos/{id}` | Actualiza los datos de un monstruo existente por su `id`. |
+| `DELETE` | `/monstruos/{id}` | Elimina un monstruo de la base de datos por su `id`. |
+| `GET` | `/api-docs` | Documentación interactiva de la API con RapiDoc. |
+| `GET` | `/api-spec` | Especificación OpenAPI 3.0 en formato JSON. |
 
----
+## Objetos que recibe y responde
 
-## Objetos que Recibe y Responde la API
+*(Los esquemas detallados también se pueden consultar abajo en la sección **Schemas**).*
 
-*(El detalle técnico interactivo también se encuentra al final de esta página en la sección **Schemas**).*
-
-### 1. Objeto que recibe (`POST /monstruos` y `PUT /monstruos/{id}`)
-En las peticiones de creación (`POST`) se envía un objeto JSON en el cuerpo (*body*) con la siguiente estructura (en `PUT` todos los campos son opcionales):
+### Objeto que recibe (`POST` y `PUT`)
+Para registrar un monstruo nuevo en `POST /monstruos` se envía un JSON en el body con estos datos (en `PUT /monstruos/{id}` solo es necesario enviar los campos que se quieran modificar):
 
 ```json
 {
@@ -44,14 +30,13 @@ En las peticiones de creación (`POST`) se envía un objeto JSON en el cuerpo (*
   "elementos": ["Rayo", "Agua"],
   "debilidades": ["Fuego", "Dragón"],
   "habitats": ["Isla Desierta", "Bosque Inundado"],
-  "descripcion": "El Señor de los Mares. Genera descargas eléctricas con los órganos dorsales de su espalda."
+  "descripcion": "Genera descargas eléctricas con los órganos dorsales de su espalda."
 }
 ```
 
-### 2. Objetos que responde
-
-- **Lista de monstruos (`GET /monstruos` - `200 OK`):** Devuelve un arreglo JSON de objetos `Monstruo` (`id`, `nombre`, `especie`, `peligro`, `elementos`, `debilidades`, `habitats`, `descripcion`).
-- **Detalle de monstruo (`GET /monstruos/{id}` - `200 OK`):** Devuelve el objeto `MonstruoDetalle`, que incluye todas las propiedades del monstruo más la propiedad `_links` con enlaces HATEOAS (`self`, `actualizar`, `eliminar`, `coleccion`).
-- **Creación / Actualización (`POST` `201 Created` / `PUT` `200 OK`):** Devuelve `{ "mensaje": "...", "datos": { ...MonstruoDetalle } }`.
-- **Eliminación (`DELETE /monstruos/{id}` - `200 OK`):** Devuelve `{ "mensaje": "...", "eliminado": { ...Monstruo } }`.
-- **Errores (`400 Bad Request` / `404 Not Found`):** Devuelve un objeto JSON indicando la causa del error y, en caso de fallar la validación de Zod, el listado detallado de campos inválidos (`{ "error": "Validación fallida con Zod", "errores": [...] }`).
+### Objetos que responde
+- **Consulta general (`GET /monstruos`):** Regresa un arreglo JSON con los objetos `Monstruo` encontrados.
+- **Consulta por ID (`GET /monstruos/{id}`):** Regresa el objeto del monstruo junto con la propiedad `_links` de HATEOAS (`self`, `actualizar`, `eliminar`, `coleccion`).
+- **Alta y actualización (`POST` y `PUT`):** Regresa un objeto con `{ "mensaje": "...", "datos": { ... } }` incluyendo el registro guardado.
+- **Baja (`DELETE /monstruos/{id}`):** Regresa `{ "mensaje": "...", "eliminado": { ... } }` con los datos del monstruo borrado.
+- **Errores (`400` y `404`):** Regresa un objeto JSON con la propiedad `error` (y el arreglo `errores` cuando falla la validación de Zod).
