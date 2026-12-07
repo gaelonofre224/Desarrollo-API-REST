@@ -256,7 +256,77 @@ const swaggerOptions = {
 };
 
 const swaggerDocs = swaggerJsDoc(swaggerOptions);
-app.use('/api-docs', swaggerUI.serve, swaggerUI.setup(swaggerDocs));
+
+// Documentación interactiva con RapiDoc (Estilo Monster Hunter Guild)
+app.get('/api-docs', (req, res) => {
+  res.type('html').send(`<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monster Hunter Guild API - Documentación</title>
+  <script type="module" src="https://unpkg.com/rapidoc/dist/rapidoc-min.js"></script>
+  <style>
+    body { margin: 0; padding: 0; background-color: #161412; }
+    .guild-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px 6px 16px;
+      color: #fbbf24;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .guild-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #f59e0b, #b45309);
+      color: #161412;
+      font-weight: 900;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <rapi-doc
+    spec-url="/api-spec"
+    theme="dark"
+    render-style="read"
+    schema-style="table"
+    bg-color="#161412"
+    text-color="#f3efe6"
+    header-color="#1f1b16"
+    primary-color="#f59e0b"
+    nav-bg-color="#1c1814"
+    nav-text-color="#d6d0c4"
+    nav-hover-bg-color="#2b2419"
+    nav-hover-text-color="#fbbf24"
+    nav-accent-color="#f59e0b"
+    allow-try="true"
+    allow-server-selection="true"
+    allow-spec-file-download="true"
+    show-header="true"
+    show-components="true"
+    info-description-headings-in-navbar="true"
+    regular-font="'Segoe UI', system-ui, -apple-system, sans-serif"
+    mono-font="'Cascadia Code', Consolas, monospace"
+  >
+    <div slot="nav-logo" class="guild-badge">
+      <span class="guild-icon">MH</span>
+      <span>Gremio de Cazadores</span>
+    </div>
+  </rapi-doc>
+</body>
+</html>`);
+});
+
 app.get('/api-spec', (req, res) => res.json(swaggerDocs));
 
 // Ruta raíz informativa

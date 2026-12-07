@@ -24,7 +24,7 @@ API RESTful desarrollada con **Node.js**, **Express** y **Supabase (PostgreSQL)*
 | `POST` | `/monstruos` | Registra un nuevo monstruo validando el *payload* JSON recibido. |
 | `PUT` | `/monstruos/{id}` | Actualiza total o parcialmente los atributos de un monstruo existente. |
 | `DELETE` | `/monstruos/{id}` | Elimina un monstruo del catálogo por su `id`. |
-| `GET` | `/api-docs` | Interfaz visual interactiva de la documentación OpenAPI (Swagger UI). |
+| `GET` | `/api-docs` | Interfaz visual interactiva de la documentación OpenAPI (RapiDoc). |
 | `GET` | `/api-spec` | Devuelve la estructura completa de la especificación OpenAPI en formato JSON. |
 
 ---
