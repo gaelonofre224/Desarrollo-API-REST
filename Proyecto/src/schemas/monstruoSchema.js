@@ -45,6 +45,8 @@ const validar = (schema) => (req, res, next) => {
       mensaje: err.message
     }));
     return res.status(400).json({
+      status: 400,
+      code: "VALIDATION_ERROR",
       error: "Validación fallida con Zod",
       errores
     });

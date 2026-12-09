@@ -3,6 +3,7 @@ const halson = require('halson');
 const router = express.Router();
 const supabase = require('../config/supabase');
 let monstruosLocales = require('../../Data/monstruos');
+const verificarApiKey = require('../middlewares/apiKey');
 const {
   esquemaMonstruo,
   esquemaMonstruoActualizacion,
@@ -36,13 +37,13 @@ const aplicarFiltros = (lista, query) => {
   if (elemento) {
     resultado = resultado.filter(m =>
       Array.isArray(m.elementos) &&
-      m.elementos.some(el => el.toLowerCase().includes(elemento.toLowerCase()))
+      m.elementos.some(el => el && el.toLowerCase().includes(elemento.toLowerCase()))
     );
   }
   if (debilidad) {
     resultado = resultado.filter(m =>
       Array.isArray(m.debilidades) &&
-      m.debilidades.some(deb => deb.toLowerCase().includes(debilidad.toLowerCase()))
+      m.debilidades.some(deb => deb && deb.toLowerCase().includes(debilidad.toLowerCase()))
     );
   }
   if (peligro) {
@@ -97,6 +98,12 @@ const aplicarFiltros = (lista, query) => {
  *               type: array
  *               items:
  *                 $ref: '#/components/schemas/Monstruo'
+ *       500:
+ *         description: Error interno del servidor
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorServidor'
  */
 router.get('/', async (req, res, next) => {
   try {
@@ -152,12 +159,22 @@ router.get('/', async (req, res, next) => {
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorMensaje'
+ *       500:
+ *         description: Error interno del servidor
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorServidor'
  */
 router.get('/:id', async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
     if (Number.isNaN(id)) {
-      return res.status(400).json({ error: 'El ID debe ser un número entero' });
+      return res.status(400).json({
+        status: 400,
+        code: 'INVALID_ID',
+        error: 'El ID debe ser un número entero'
+      });
     }
 
     if (supabase) {
@@ -171,13 +188,21 @@ router.get('/:id', async (req, res, next) => {
         return res.status(200).json(agregarHateoas(data));
       }
       if (!error && !data) {
-        return res.status(404).json({ error: 'Monstruo no encontrado' });
+        return res.status(404).json({
+          status: 404,
+          code: 'RESOURCE_NOT_FOUND',
+          error: 'Monstruo no encontrado'
+        });
       }
     }
 
     const monstruo = monstruosLocales.find(m => m.id === id);
     if (!monstruo) {
-      return res.status(404).json({ error: 'Monstruo no encontrado' });
+      return res.status(404).json({
+        status: 404,
+        code: 'RESOURCE_NOT_FOUND',
+        error: 'Monstruo no encontrado'
+      });
     }
 
     return res.status(200).json(agregarHateoas(monstruo));
@@ -191,8 +216,10 @@ router.get('/:id', async (req, res, next) => {
  * /monstruos:
  *   post:
  *     summary: Alta de monstruo
- *     description: Valida los datos enviados en el body con Zod y guarda el monstruo en Supabase.
+ *     description: Requiere API Key en el header x-api-key. Valida los datos enviados en el body con Zod y guarda el monstruo en Supabase.
  *     tags: [Monstruos]
+ *     security:
+ *       - ApiKeyAuth: []
  *     requestBody:
  *       required: true
  *       description: Datos del monstruo a registrar
@@ -213,8 +240,20 @@ router.get('/:id', async (req, res, next) => {
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorValidacion'
+ *       401:
+ *         description: API Key faltante o inválida
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorNoAutorizado'
+ *       500:
+ *         description: Error interno del servidor
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorServidor'
  */
-router.post('/', validar(esquemaMonstruo), async (req, res, next) => {
+router.post('/', verificarApiKey, validar(esquemaMonstruo), async (req, res, next) => {
   try {
     if (supabase) {
       const { data, error } = await supabase
@@ -251,8 +290,10 @@ router.post('/', validar(esquemaMonstruo), async (req, res, next) => {
  * /monstruos/{id}:
  *   put:
  *     summary: Actualizar monstruo por ID
- *     description: Modifica los datos de un monstruo existente según su ID.
+ *     description: Requiere API Key en el header x-api-key. Modifica los datos de un monstruo existente según su ID.
  *     tags: [Monstruos]
+ *     security:
+ *       - ApiKeyAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -280,18 +321,34 @@ router.post('/', validar(esquemaMonstruo), async (req, res, next) => {
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorValidacion'
+ *       401:
+ *         description: API Key faltante o inválida
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorNoAutorizado'
  *       404:
  *         description: Monstruo no encontrado
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorMensaje'
+ *       500:
+ *         description: Error interno del servidor
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorServidor'
  */
-router.put('/:id', validar(esquemaMonstruoActualizacion), async (req, res, next) => {
+router.put('/:id', verificarApiKey, validar(esquemaMonstruoActualizacion), async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
     if (Number.isNaN(id)) {
-      return res.status(400).json({ error: 'El ID debe ser un número entero' });
+      return res.status(400).json({
+        status: 400,
+        code: 'INVALID_ID',
+        error: 'El ID debe ser un número entero'
+      });
     }
 
     if (supabase) {
@@ -309,13 +366,21 @@ router.put('/:id', validar(esquemaMonstruoActualizacion), async (req, res, next)
         });
       }
       if (!error && !data) {
-        return res.status(404).json({ error: 'Monstruo no encontrado' });
+        return res.status(404).json({
+          status: 404,
+          code: 'RESOURCE_NOT_FOUND',
+          error: 'Monstruo no encontrado'
+        });
       }
     }
 
     const indice = monstruosLocales.findIndex(m => m.id === id);
     if (indice === -1) {
-      return res.status(404).json({ error: 'Monstruo no encontrado' });
+      return res.status(404).json({
+        status: 404,
+        code: 'RESOURCE_NOT_FOUND',
+        error: 'Monstruo no encontrado'
+      });
     }
 
     monstruosLocales[indice] = { ...monstruosLocales[indice], ...req.body, id };
@@ -333,8 +398,10 @@ router.put('/:id', validar(esquemaMonstruoActualizacion), async (req, res, next)
  * /monstruos/{id}:
  *   delete:
  *     summary: Eliminar monstruo por ID
- *     description: Borra un monstruo de la base de datos usando su ID.
+ *     description: Requiere API Key en el header x-api-key. Borra un monstruo de la base de datos usando su ID.
  *     tags: [Monstruos]
+ *     security:
+ *       - ApiKeyAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -355,18 +422,34 @@ router.put('/:id', validar(esquemaMonstruoActualizacion), async (req, res, next)
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorMensaje'
+ *       401:
+ *         description: API Key faltante o inválida
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorNoAutorizado'
  *       404:
  *         description: Monstruo no encontrado
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorMensaje'
+ *       500:
+ *         description: Error interno del servidor
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorServidor'
  */
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', verificarApiKey, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
     if (Number.isNaN(id)) {
-      return res.status(400).json({ error: 'El ID debe ser un número entero' });
+      return res.status(400).json({
+        status: 400,
+        code: 'INVALID_ID',
+        error: 'El ID debe ser un número entero'
+      });
     }
 
     if (supabase) {
@@ -384,13 +467,21 @@ router.delete('/:id', async (req, res, next) => {
         });
       }
       if (!error && !data) {
-        return res.status(404).json({ error: 'Monstruo no encontrado' });
+        return res.status(404).json({
+          status: 404,
+          code: 'RESOURCE_NOT_FOUND',
+          error: 'Monstruo no encontrado'
+        });
       }
     }
 
     const indice = monstruosLocales.findIndex(m => m.id === id);
     if (indice === -1) {
-      return res.status(404).json({ error: 'Monstruo no encontrado' });
+      return res.status(404).json({
+        status: 404,
+        code: 'RESOURCE_NOT_FOUND',
+        error: 'Monstruo no encontrado'
+      });
     }
 
     const [eliminado] = monstruosLocales.splice(indice, 1);

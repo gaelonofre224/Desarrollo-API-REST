@@ -1,0 +1,57 @@
+### GET todos
+GET https://desarrollo-api-rest-production.up.railway.app/monstruos HTTP/1.1
+
+### GET filtro
+GET https://desarrollo-api-rest-production.up.railway.app/monstruos?nombre=Barroth HTTP/1.1
+
+### GET por ID
+GET https://desarrollo-api-rest-production.up.railway.app/monstruos/102 HTTP/1.1
+
+### POST crear
+POST https://desarrollo-api-rest-production.up.railway.app/monstruos HTTP/1.1
+Content-Type: application/json
+x-api-key: mh-gremio-2026
+
+{
+  "nombre": "Rathalos Prueba",
+  "especie": "Desconocida",
+  "peligro": 8,
+  "elementos": ["Ninguno"],
+  "debilidades": ["Fuego", "Rayo", "Dragón"],
+  "habitats": ["Monte Cielo"],
+  "descripcion": "Monstruo cubierto de escamas negras que propaga el virus Furor."
+}
+
+### PUT actualizar
+PUT https://desarrollo-api-rest-production.up.railway.app/monstruos/102 HTTP/1.1
+Content-Type: application/json
+x-api-key: mh-gremio-2026
+
+{
+  "peligro": 6
+}
+
+### DELETE eliminar
+DELETE https://desarrollo-api-rest-production.up.railway.app/monstruos/9999 HTTP/1.1
+x-api-key: mh-gremio-2026
+
+### Error 401 sin API Key
+POST https://desarrollo-api-rest-production.up.railway.app/monstruos HTTP/1.1
+Content-Type: application/json
+
+{
+  "nombre": "Rathalos Prueba"
+}
+
+### Error 400 validacion
+POST https://desarrollo-api-rest-production.up.railway.app/monstruos HTTP/1.1
+Content-Type: application/json
+x-api-key: mh-gremio-2026
+
+{
+  "nombre": "A",
+  "peligro": 50
+}
+
+### Error 404 no encontrado
+GET https://desarrollo-api-rest-production.up.railway.app/monstruos/99999 HTTP/1.1

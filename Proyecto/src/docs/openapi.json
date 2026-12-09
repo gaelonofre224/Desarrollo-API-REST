@@ -3,7 +3,7 @@
   "info": {
     "title": "API Monstruopedia - Monster Hunter",
     "version": "1.0.0",
-    "description": "**Alumno:** Gael Onofre García | **No. Control:** 23100190  \n**Materia:** Desarrollo de API REST\n\nProyecto final de una API REST para consultar y administrar un catálogo de monstruos de *Monster Hunter*, desarrollada con **Node.js**, **Express** y conectada a una base de datos en línea en **Supabase (PostgreSQL)**. Cuenta con validaciones usando **Zod** y enlaces **HATEOAS** con `halson`.\n\n## Rutas disponibles\n\n| Método | Ruta | Función |\n| :--- | :--- | :--- |\n| `GET` | `/monstruos` | Devuelve todos los monstruos o filtra usando parámetros query (`nombre`, `especie`, `elemento`, `debilidad`, `peligro`). |\n| `GET` | `/monstruos/{id}` | Consulta un monstruo por su `id` e incluye enlaces HATEOAS. |\n| `POST` | `/monstruos` | Da de alta un nuevo monstruo en la base de datos. |\n| `PUT` | `/monstruos/{id}` | Actualiza los datos de un monstruo existente por su `id`. |\n| `DELETE` | `/monstruos/{id}` | Elimina un monstruo de la base de datos por su `id`. |\n| `GET` | `/api-docs` | Documentación interactiva de la API con RapiDoc. |\n| `GET` | `/api-spec` | Especificación OpenAPI 3.0 en formato JSON. |\n\n## Objetos que recibe y responde\n\n*(Los esquemas detallados también se pueden consultar abajo en la sección **Schemas**).*\n\n### Objeto que recibe (`POST` y `PUT`)\nPara registrar un monstruo nuevo en `POST /monstruos` se envía un JSON en el body con estos datos (en `PUT /monstruos/{id}` solo es necesario enviar los campos que se quieran modificar):\n\n```json\n{\n  \"nombre\": \"Lagiacrus\",\n  \"especie\": \"Leviatán\",\n  \"peligro\": 8,\n  \"elementos\": [\"Rayo\", \"Agua\"],\n  \"debilidades\": [\"Fuego\", \"Dragón\"],\n  \"habitats\": [\"Isla Desierta\", \"Bosque Inundado\"],\n  \"descripcion\": \"Genera descargas eléctricas con los órganos dorsales de su espalda.\"\n}\n```\n\n### Objetos que responde\n- **Consulta general (`GET /monstruos`):** Regresa un arreglo JSON con los objetos `Monstruo` encontrados.\n- **Consulta por ID (`GET /monstruos/{id}`):** Regresa el objeto del monstruo junto con la propiedad `_links` de HATEOAS (`self`, `actualizar`, `eliminar`, `coleccion`).\n- **Alta y actualización (`POST` y `PUT`):** Regresa un objeto con `{ \"mensaje\": \"...\", \"datos\": { ... } }` incluyendo el registro guardado.\n- **Baja (`DELETE /monstruos/{id}`):** Regresa `{ \"mensaje\": \"...\", \"eliminado\": { ... } }` con los datos del monstruo borrado.\n- **Errores (`400` y `404`):** Regresa un objeto JSON con la propiedad `error` (y el arreglo `errores` cuando falla la validación de Zod).\n",
+    "description": "**Alumno:** Gael Onofre García | **No. Control:** 23100190  \n**Materia:** Desarrollo de API REST\n\nProyecto final de una API REST para consultar y administrar un catálogo de monstruos de *Monster Hunter*, desarrollada con **Node.js**, **Express** y conectada a una base de datos en línea en **Supabase (PostgreSQL)**. Cuenta con protección por **API Key**, validaciones con **Zod** y enlaces **HATEOAS** con `halson`.\n\n## Rutas disponibles\n\n| Método | Ruta | Acceso | Función |\n| :--- | :--- | :--- | :--- |\n| `GET` | `/monstruos` | Público | Devuelve todos los monstruos o filtra usando parámetros query (`nombre`, `especie`, `elemento`, `debilidad`, `peligro`). |\n| `GET` | `/monstruos/{id}` | Público | Consulta un monstruo por su `id` e incluye enlaces HATEOAS. |\n| `POST` | `/monstruos` | `x-api-key` | Da de alta un nuevo monstruo en la base de datos. |\n| `PUT` | `/monstruos/{id}` | `x-api-key` | Actualiza los datos de un monstruo existente por su `id`. |\n| `DELETE` | `/monstruos/{id}` | `x-api-key` | Elimina un monstruo de la base de datos por su `id`. |\n| `GET` | `/api-docs` | Público | Documentación interactiva de la API con RapiDoc. |\n| `GET` | `/api-spec` | Público | Especificación OpenAPI 3.0 en formato JSON. |\n\n## Autenticación (API Key)\n\nLas rutas de consulta (`GET`) son libres, mientras que las operaciones que modifican la base de datos (`POST`, `PUT` y `DELETE`) requieren enviar la llave de acceso en el encabezado HTTP `x-api-key` (o desde la pestaña **Authentication** de esta documentación):\n\n```http\nx-api-key: mh-gremio-2026\n```\n\n## Objetos que recibe y responde\n\n*(Los esquemas detallados también se pueden consultar abajo en la sección **Schemas**).*\n\n### Objeto que recibe (`POST` y `PUT`)\nPara registrar un monstruo nuevo en `POST /monstruos` se envía un JSON en el body con estos datos (en `PUT /monstruos/{id}` solo es necesario enviar los campos que se quieran modificar):\n\n```json\n{\n  \"nombre\": \"Rathalos Prueba\",\n  \"especie\": \"Wyvern Volador\",\n  \"peligro\": 8,\n  \"elementos\": [\"Fuego\"],\n  \"debilidades\": [\"Dragón\", \"Rayo\"],\n  \"habitats\": [\"Bosque Primigenio\"],\n  \"descripcion\": \"Wyvern volador territorial que ataca con fuego.\"\n}\n```\n\n### Objetos que responde\n- **Consulta general (`GET /monstruos`):** Regresa un arreglo JSON con los objetos `Monstruo` encontrados.\n- **Consulta por ID (`GET /monstruos/{id}`):** Regresa el objeto del monstruo junto con la propiedad `_links` de HATEOAS (`self`, `actualizar`, `eliminar`, `coleccion`).\n- **Alta y actualización (`POST` y `PUT`):** Regresa `{ \"mensaje\": \"...\", \"datos\": { ... } }` con el registro guardado.\n- **Baja (`DELETE /monstruos/{id}`):** Regresa `{ \"mensaje\": \"...\", \"eliminado\": { ... } }` con los datos del monstruo borrado.\n\n## Manejo de errores comunes\n\nLa API devuelve respuestas JSON uniformes con `status`, `code` y `error` sin exponer rutas internas ni trazas del servidor:\n\n| Código HTTP | Código API | Descripción | Solución recomendada |\n| :--- | :--- | :--- | :--- |\n| `400` | `INVALID_JSON` | El body enviado tiene un JSON con errores de sintaxis. | Revisar comillas, comas y llaves del cuerpo JSON. |\n| `400` | `INVALID_ID` | El parámetro `id` de la ruta no es un número entero. | Enviar un identificador numérico válido en la URL (ej. `/monstruos/102`). |\n| `400` | `VALIDATION_ERROR` | Los campos del body no cumplen las reglas de validación de Zod. | Revisar el arreglo `errores` devuelto para corregir los campos indicados. |\n| `401` | `UNAUTHORIZED_API_KEY` | No se envió `x-api-key` o la llave proporcionada es incorrecta. | Incluir el header `x-api-key` válido antes de ejecutar `POST`, `PUT` o `DELETE`. |\n| `404` | `RESOURCE_NOT_FOUND` | El ID del monstruo buscado no existe en la base de datos. | Verificar que el `id` exista consultando `GET /monstruos`. |\n| `500` | `INTERNAL_SERVER_ERROR` | Error inesperado al procesar la solicitud en el servidor. | Intentar de nuevo más tarde y revisar los logs del servidor. |\n",
     "contact": {
       "name": "Gael Onofre García"
     }
@@ -20,6 +20,14 @@
     }
   ],
   "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "Llave requerida para crear, modificar o eliminar monstruos"
+      }
+    },
     "schemas": {
       "Monstruo": {
         "type": "object",
@@ -152,11 +160,11 @@
         "properties": {
           "nombre": {
             "type": "string",
-            "example": "Lagiacrus"
+            "example": "Rathalos Prueba"
           },
           "especie": {
             "type": "string",
-            "example": "Leviatán"
+            "example": "Wyvern Volador"
           },
           "peligro": {
             "type": "integer",
@@ -170,8 +178,7 @@
               "type": "string"
             },
             "example": [
-              "Rayo",
-              "Agua"
+              "Fuego"
             ]
           },
           "debilidades": {
@@ -180,8 +187,8 @@
               "type": "string"
             },
             "example": [
-              "Fuego",
-              "Dragón"
+              "Dragón",
+              "Rayo"
             ]
           },
           "habitats": {
@@ -190,13 +197,12 @@
               "type": "string"
             },
             "example": [
-              "Isla Desierta",
-              "Bosque Inundado"
+              "Bosque Primigenio"
             ]
           },
           "descripcion": {
             "type": "string",
-            "example": "Genera descargas eléctricas con los órganos dorsales de su espalda."
+            "example": "Wyvern volador territorial que ataca con fuego."
           }
         }
       },
@@ -205,11 +211,11 @@
         "properties": {
           "nombre": {
             "type": "string",
-            "example": "Lagiacrus"
+            "example": "Rathalos Prueba"
           },
           "especie": {
             "type": "string",
-            "example": "Leviatán"
+            "example": "Wyvern Volador"
           },
           "peligro": {
             "type": "integer",
@@ -223,7 +229,7 @@
               "type": "string"
             },
             "example": [
-              "Rayo"
+              "Fuego"
             ]
           },
           "debilidades": {
@@ -232,8 +238,7 @@
               "type": "string"
             },
             "example": [
-              "Dragón",
-              "Fuego"
+              "Dragón"
             ]
           },
           "habitats": {
@@ -242,12 +247,12 @@
               "type": "string"
             },
             "example": [
-              "Isla Desierta"
+              "Bosque Primigenio"
             ]
           },
           "descripcion": {
             "type": "string",
-            "example": "Subespecie adaptada al combate en tierra firme con descargas eléctricas."
+            "example": "Subespecie con mayor nivel de peligro."
           }
         }
       },
@@ -278,6 +283,14 @@
       "ErrorValidacion": {
         "type": "object",
         "properties": {
+          "status": {
+            "type": "integer",
+            "example": 400
+          },
+          "code": {
+            "type": "string",
+            "example": "VALIDATION_ERROR"
+          },
           "error": {
             "type": "string",
             "example": "Validación fallida con Zod"
@@ -300,12 +313,58 @@
           }
         }
       },
+      "ErrorNoAutorizado": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 401
+          },
+          "code": {
+            "type": "string",
+            "example": "UNAUTHORIZED_API_KEY"
+          },
+          "error": {
+            "type": "string",
+            "example": "Acceso no autorizado"
+          },
+          "mensaje": {
+            "type": "string",
+            "example": "Debes enviar una API Key válida en el header x-api-key."
+          }
+        }
+      },
       "ErrorMensaje": {
         "type": "object",
         "properties": {
+          "status": {
+            "type": "integer",
+            "example": 404
+          },
+          "code": {
+            "type": "string",
+            "example": "RESOURCE_NOT_FOUND"
+          },
           "error": {
             "type": "string",
             "example": "Monstruo no encontrado"
+          }
+        }
+      },
+      "ErrorServidor": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 500
+          },
+          "code": {
+            "type": "string",
+            "example": "INTERNAL_SERVER_ERROR"
+          },
+          "error": {
+            "type": "string",
+            "example": "Ocurrió un error interno al procesar la solicitud"
           }
         }
       }
@@ -374,14 +433,29 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorServidor"
+                }
+              }
+            }
           }
         }
       },
       "post": {
         "summary": "Alta de monstruo",
-        "description": "Valida los datos enviados en el body con Zod y guarda el monstruo en Supabase.",
+        "description": "Requiere API Key en el header x-api-key. Valida los datos enviados en el body con Zod y guarda el monstruo en Supabase.",
         "tags": [
           "Monstruos"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
         ],
         "requestBody": {
           "required": true,
@@ -411,6 +485,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorValidacion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API Key faltante o inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorNoAutorizado"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorServidor"
                 }
               }
             }
@@ -466,14 +560,29 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorServidor"
+                }
+              }
+            }
           }
         }
       },
       "put": {
         "summary": "Actualizar monstruo por ID",
-        "description": "Modifica los datos de un monstruo existente según su ID.",
+        "description": "Requiere API Key en el header x-api-key. Modifica los datos de un monstruo existente según su ID.",
         "tags": [
           "Monstruos"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
         ],
         "parameters": [
           {
@@ -518,6 +627,16 @@
               }
             }
           },
+          "401": {
+            "description": "API Key faltante o inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorNoAutorizado"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Monstruo no encontrado",
             "content": {
@@ -527,14 +646,29 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorServidor"
+                }
+              }
+            }
           }
         }
       },
       "delete": {
         "summary": "Eliminar monstruo por ID",
-        "description": "Borra un monstruo de la base de datos usando su ID.",
+        "description": "Requiere API Key en el header x-api-key. Borra un monstruo de la base de datos usando su ID.",
         "tags": [
           "Monstruos"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
         ],
         "parameters": [
           {
@@ -568,12 +702,32 @@
               }
             }
           },
+          "401": {
+            "description": "API Key faltante o inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorNoAutorizado"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Monstruo no encontrado",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorMensaje"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorServidor"
                 }
               }
             }

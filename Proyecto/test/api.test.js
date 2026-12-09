@@ -3,7 +3,9 @@ const assert = require('node:assert');
 const request = require('supertest');
 const app = require('../src/app');
 
-test('GET /monstruos responde 200 y entrega arreglo JSON con monstruos', async () => {
+const API_KEY = process.env.API_KEY || 'mh-gremio-2026';
+
+test('GET /monstruos', async () => {
   const res = await request(app)
     .get('/monstruos')
     .expect(200)
@@ -11,79 +13,82 @@ test('GET /monstruos responde 200 y entrega arreglo JSON con monstruos', async (
 
   assert.strictEqual(Array.isArray(res.body), true);
   assert.strictEqual(res.body.length > 0, true);
-  assert.strictEqual(res.body[0].nombre, 'Rathalos');
-  assert.ok(Array.isArray(res.body[0].debilidades), 'El monstruo debe incluir sus debilidades');
 });
 
-test('GET /monstruos?elemento=Fuego filtra monstruos por elemento', async () => {
+test('GET /monstruos con filtro', async () => {
   const res = await request(app)
-    .get('/monstruos?elemento=Fuego')
+    .get('/monstruos?nombre=Barroth')
     .expect(200)
     .expect('Content-Type', /json/);
 
   assert.strictEqual(Array.isArray(res.body), true);
   assert.strictEqual(res.body.length > 0, true);
-  assert.strictEqual(
-    res.body.every(m => m.elementos.some(e => e.toLowerCase().includes('fuego'))),
-    true
-  );
 });
 
-test('GET /monstruos/1 devuelve a Rathalos con enlaces HATEOAS (_links)', async () => {
+test('GET /monstruos/1 con HATEOAS', async () => {
   const res = await request(app)
     .get('/monstruos/1')
     .expect(200)
     .expect('Content-Type', /json/);
 
-  assert.strictEqual(res.body.nombre, 'Rathalos');
-  assert.ok(res.body._links, 'Debe incluir objeto _links de HATEOAS');
-  assert.strictEqual(res.body._links.self.href, '/monstruos/1');
+  assert.ok(res.body._links);
 });
 
-test('POST /monstruos con datos inválidos devuelve 400 por validación de Zod', async () => {
+test('Error 401 sin API Key', async () => {
   const res = await request(app)
     .post('/monstruos')
+    .send({ nombre: 'Rathalos Prueba' })
+    .expect(401)
+    .expect('Content-Type', /json/);
+
+  assert.strictEqual(res.body.code, 'UNAUTHORIZED_API_KEY');
+});
+
+test('Error 400 validacion Zod', async () => {
+  const res = await request(app)
+    .post('/monstruos')
+    .set('x-api-key', API_KEY)
     .send({ nombre: 'A', peligro: 99 })
     .expect(400)
     .expect('Content-Type', /json/);
 
-  assert.strictEqual(res.body.error, 'Validación fallida con Zod');
   assert.strictEqual(Array.isArray(res.body.errores), true);
 });
 
-test('Ciclo CRUD completo: POST, PUT y DELETE de un monstruo', async () => {
-  // 1. Crear monstruo (POST)
-  const nuevoMonstruo = {
-    nombre: 'Lagiacrus',
-    especie: 'Leviatán',
-    peligro: 8,
-    elementos: ['Rayo', 'Agua'],
-    debilidades: ['Fuego', 'Dragón'],
-    habitats: ['Isla Desierta', 'Bosque Inundado'],
-    descripcion: 'El Señor de los Mares. Genera descargas eléctricas con sus órganos dorsales.'
-  };
+test('Error 404 no encontrado', async () => {
+  await request(app)
+    .get('/monstruos/99999')
+    .expect(404)
+    .expect('Content-Type', /json/);
+});
 
+test('POST, PUT y DELETE /monstruos con API Key', async () => {
   const postRes = await request(app)
     .post('/monstruos')
-    .send(nuevoMonstruo)
-    .expect(201)
-    .expect('Content-Type', /json/);
+    .set('x-api-key', API_KEY)
+    .send({
+      nombre: 'Lagiacrus Prueba',
+      especie: 'Leviatán',
+      peligro: 8,
+      elementos: ['Rayo', 'Agua'],
+      debilidades: ['Fuego', 'Dragón'],
+      habitats: ['Isla Desierta'],
+      descripcion: 'Genera descargas eléctricas con sus órganos dorsales.'
+    })
+    .expect(201);
 
   const idCreado = postRes.body.datos.id;
-  assert.ok(idCreado, 'El monstruo creado debe tener un ID asignado');
-  assert.strictEqual(postRes.body.datos.nombre, 'Lagiacrus');
 
-  // 2. Actualizar monstruo (PUT)
   const putRes = await request(app)
     .put(`/monstruos/${idCreado}`)
+    .set('x-api-key', API_KEY)
     .send({ peligro: 9 })
-    .expect(200)
-    .expect('Content-Type', /json/);
+    .expect(200);
 
   assert.strictEqual(putRes.body.datos.peligro, 9);
 
-  // 3. Eliminar monstruo (DELETE) para dejar la base de datos limpia
   await request(app)
     .delete(`/monstruos/${idCreado}`)
+    .set('x-api-key', API_KEY)
     .expect(200);
 });

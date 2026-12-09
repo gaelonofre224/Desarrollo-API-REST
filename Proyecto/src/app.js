@@ -13,6 +13,7 @@ const BASEURL = process.env.RAILWAY_PUBLIC_DOMAIN
 
 const app = express();
 
+app.disable('x-powered-by');
 app.use(cors());
 app.use(morgan('dev'));
 app.use(express.json());
@@ -42,6 +43,14 @@ const swaggerOptions = {
       }
     ],
     components: {
+      securitySchemes: {
+        ApiKeyAuth: {
+          type: 'apiKey',
+          in: 'header',
+          name: 'x-api-key',
+          description: 'Llave requerida para crear, modificar o eliminar monstruos'
+        }
+      },
       schemas: {
         Monstruo: {
           type: 'object',
@@ -113,54 +122,54 @@ const swaggerOptions = {
           type: 'object',
           required: ['nombre', 'especie', 'peligro', 'descripcion'],
           properties: {
-            nombre: { type: 'string', example: 'Lagiacrus' },
-            especie: { type: 'string', example: 'Leviatán' },
+            nombre: { type: 'string', example: 'Rathalos Prueba' },
+            especie: { type: 'string', example: 'Wyvern Volador' },
             peligro: { type: 'integer', minimum: 1, maximum: 10, example: 8 },
             elementos: {
               type: 'array',
               items: { type: 'string' },
-              example: ['Rayo', 'Agua']
+              example: ['Fuego']
             },
             debilidades: {
               type: 'array',
               items: { type: 'string' },
-              example: ['Fuego', 'Dragón']
+              example: ['Dragón', 'Rayo']
             },
             habitats: {
               type: 'array',
               items: { type: 'string' },
-              example: ['Isla Desierta', 'Bosque Inundado']
+              example: ['Bosque Primigenio']
             },
             descripcion: {
               type: 'string',
-              example: 'Genera descargas eléctricas con los órganos dorsales de su espalda.'
+              example: 'Wyvern volador territorial que ataca con fuego.'
             }
           }
         },
         MonstruoActualizacionInput: {
           type: 'object',
           properties: {
-            nombre: { type: 'string', example: 'Lagiacrus' },
-            especie: { type: 'string', example: 'Leviatán' },
+            nombre: { type: 'string', example: 'Rathalos Prueba' },
+            especie: { type: 'string', example: 'Wyvern Volador' },
             peligro: { type: 'integer', minimum: 1, maximum: 10, example: 9 },
             elementos: {
               type: 'array',
               items: { type: 'string' },
-              example: ['Rayo']
+              example: ['Fuego']
             },
             debilidades: {
               type: 'array',
               items: { type: 'string' },
-              example: ['Dragón', 'Fuego']
+              example: ['Dragón']
             },
             habitats: {
               type: 'array',
               items: { type: 'string' },
-              example: ['Isla Desierta']
+              example: ['Bosque Primigenio']
             },
             descripcion: {
               type: 'string',
-              example: 'Subespecie adaptada al combate en tierra firme con descargas eléctricas.'
+              example: 'Subespecie con mayor nivel de peligro.'
             }
           }
         },
@@ -181,6 +190,8 @@ const swaggerOptions = {
         ErrorValidacion: {
           type: 'object',
           properties: {
+            status: { type: 'integer', example: 400 },
+            code: { type: 'string', example: 'VALIDATION_ERROR' },
             error: { type: 'string', example: 'Validación fallida con Zod' },
             errores: {
               type: 'array',
@@ -194,10 +205,29 @@ const swaggerOptions = {
             }
           }
         },
+        ErrorNoAutorizado: {
+          type: 'object',
+          properties: {
+            status: { type: 'integer', example: 401 },
+            code: { type: 'string', example: 'UNAUTHORIZED_API_KEY' },
+            error: { type: 'string', example: 'Acceso no autorizado' },
+            mensaje: { type: 'string', example: 'Debes enviar una API Key válida en el header x-api-key.' }
+          }
+        },
         ErrorMensaje: {
           type: 'object',
           properties: {
+            status: { type: 'integer', example: 404 },
+            code: { type: 'string', example: 'RESOURCE_NOT_FOUND' },
             error: { type: 'string', example: 'Monstruo no encontrado' }
+          }
+        },
+        ErrorServidor: {
+          type: 'object',
+          properties: {
+            status: { type: 'integer', example: 500 },
+            code: { type: 'string', example: 'INTERNAL_SERVER_ERROR' },
+            error: { type: 'string', example: 'Ocurrió un error interno al procesar la solicitud' }
           }
         }
       }
@@ -246,12 +276,30 @@ app.get('/', (req, res) => {
 // Rutas
 app.use('/monstruos', rutasMonstruos);
 
+// Ruta no encontrada (404)
+app.use((req, res) => {
+  res.status(404).json({
+    status: 404,
+    code: 'ROUTE_NOT_FOUND',
+    error: 'La ruta solicitada no existe'
+  });
+});
+
 // Manejo de errores
 app.use((err, req, res, next) => {
-  console.error(err);
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({
+      status: 400,
+      code: 'INVALID_JSON',
+      error: 'El cuerpo de la petición tiene un JSON mal formado'
+    });
+  }
+
+  console.error(`[${new Date().toISOString()}] ${req.method} ${req.url}:`, err.message);
   res.status(500).json({
-    error: 'Error en el servidor',
-    detalle: err.message
+    status: 500,
+    code: 'INTERNAL_SERVER_ERROR',
+    error: 'Ocurrió un error interno al procesar la solicitud'
   });
 });
 
